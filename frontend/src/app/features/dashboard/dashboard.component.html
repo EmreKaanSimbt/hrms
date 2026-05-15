@@ -1,0 +1,283 @@
+<main class="workspace-shell">
+  <aside class="main-menu" aria-label="Main menu">
+    <div class="brand-block">
+      <p class="eyebrow">Human Resources Codex</p>
+      <strong>HR workspace</strong>
+    </div>
+
+    <nav>
+      <button
+        type="button"
+        *ngFor="let item of menuItems"
+        [class.active]="activeMenu() === item.id"
+        (click)="selectMenu(item.id)">
+        {{ item.label }}
+      </button>
+    </nav>
+
+    <div class="connection-card" *ngIf="dataSourceStatus() as source">
+      <span>{{ source.provider }}</span>
+      <strong>{{ source.isConfigured ? 'Configured' : 'Placeholder mode' }}</strong>
+      <small>{{ source.connectionStringName }}</small>
+    </div>
+  </aside>
+
+  <section class="dashboard">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Dashboard</p>
+        <h1>Employee operations</h1>
+      </div>
+      <div class="user-block" *ngIf="user() as currentUser">
+        <div>
+          <strong>{{ currentUser.fullName }}</strong>
+          <span>{{ currentUser.role }}</span>
+        </div>
+        <button type="button" class="logout-button" (click)="logout()">Logout</button>
+      </div>
+    </header>
+
+    <section class="metrics" aria-label="HR summary">
+      <article>
+        <span>Total employees</span>
+        <strong>{{ employees().length }}</strong>
+      </article>
+      <article>
+        <span>Active employees</span>
+        <strong>{{ activeCount() }}</strong>
+      </article>
+      <article>
+        <span>Departments</span>
+        <strong>{{ departmentCount() }}</strong>
+      </article>
+      <article>
+        <span>Open requests</span>
+        <strong>{{ openRequestCount() }}</strong>
+      </article>
+      <article>
+        <span>Remaining leave days</span>
+        <strong>{{ totalRemainingLeaveDays() }}</strong>
+      </article>
+    </section>
+
+    <section class="workspace-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Main menu</p>
+          <h2>{{ selectedMenuItem().label }}</h2>
+        </div>
+        <span class="status-pill" *ngIf="workspaceLoading">Loading</span>
+      </div>
+
+      <p class="error" *ngIf="workspaceErrorMessage">{{ workspaceErrorMessage }}</p>
+
+      <ng-container [ngSwitch]="activeMenu()">
+        <div class="table-wrap" *ngSwitchCase="'leave-requests'">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Leave type</th>
+                <th>Date range</th>
+                <th>Days</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let request of leaveRequests()">
+                <td>
+                  <strong>{{ request.employeeName }}</strong>
+                  <span>{{ request.department }}</span>
+                </td>
+                <td>{{ request.leaveType }}</td>
+                <td>{{ formatDate(request.startDate) }} - {{ formatDate(request.endDate) }}</td>
+                <td>{{ request.totalDays }}</td>
+                <td><span class="status-pill">{{ request.status }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap" *ngSwitchCase="'overtime-requests'">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Date</th>
+                <th>Hours</th>
+                <th>Reason</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let request of overtimeRequests()">
+                <td>
+                  <strong>{{ request.employeeName }}</strong>
+                  <span>{{ request.department }}</span>
+                </td>
+                <td>{{ formatDate(request.workDate) }}</td>
+                <td>{{ request.hours }}</td>
+                <td>{{ request.reason }}</td>
+                <td><span class="status-pill">{{ request.status }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap" *ngSwitchCase="'visa-document-requests'">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Country</th>
+                <th>Purpose</th>
+                <th>Requested</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let request of visaDocumentRequests()">
+                <td><strong>{{ request.employeeName }}</strong></td>
+                <td>{{ request.country }}</td>
+                <td>{{ request.purpose }}</td>
+                <td>{{ formatDate(request.requestedAt) }}</td>
+                <td><span class="status-pill">{{ request.status }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap" *ngSwitchCase="'payment-requests'">
+          <table>
+            <thead>
+              <tr>
+                <th>Requester</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Due date</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let payment of paymentRequests()">
+                <td><strong>{{ payment.requester }}</strong></td>
+                <td>{{ payment.category }}</td>
+                <td>{{ formatMoney(payment.amount, payment.currency) }}</td>
+                <td>{{ formatDate(payment.dueDate) }}</td>
+                <td><span class="status-pill">{{ payment.status }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card-grid" *ngSwitchCase="'upcoming-birthdays'">
+          <article *ngFor="let birthday of upcomingBirthdays()">
+            <span>{{ formatDate(birthday.birthDate) }}</span>
+            <strong>{{ birthday.employeeName }}</strong>
+            <p>{{ birthday.department }}</p>
+            <small>{{ birthday.daysUntil }} days remaining</small>
+          </article>
+        </div>
+
+        <div class="distribution-grid" *ngSwitchCase="'employee-distribution'">
+          <article *ngFor="let department of employeeDistribution()">
+            <div>
+              <strong>{{ department.department }}</strong>
+              <span>{{ department.employeeCount }} employees</span>
+            </div>
+            <div class="bar" aria-hidden="true">
+              <span [style.width.%]="department.percentage"></span>
+            </div>
+            <small>{{ department.percentage }}%</small>
+          </article>
+        </div>
+
+        <div class="table-wrap" *ngSwitchCase="'official-holidays'">
+          <table>
+            <thead>
+              <tr>
+                <th>Holiday</th>
+                <th>Date</th>
+                <th>Region</th>
+                <th>Duration</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let holiday of officialHolidays()">
+                <td><strong>{{ holiday.name }}</strong></td>
+                <td>{{ formatDate(holiday.date) }}</td>
+                <td>{{ holiday.region }}</td>
+                <td>{{ holiday.durationDays }} day</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap" *ngSwitchCase="'leave-info'">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Entitlement</th>
+                <th>Used</th>
+                <th>Pending</th>
+                <th>Remaining</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let leave of leaveInfo()">
+                <td><strong>{{ leave.employeeName }}</strong></td>
+                <td>{{ leave.annualEntitlementDays }}</td>
+                <td>{{ leave.usedDays }}</td>
+                <td>{{ leave.pendingDays }}</td>
+                <td>
+                  <span class="leave-balance">{{ leave.remainingDays }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+    </section>
+
+    <section class="table-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Directory</p>
+          <h2>Current staff</h2>
+        </div>
+        <span class="status-pill" *ngIf="loading">Loading</span>
+      </div>
+
+      <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+      <div class="table-wrap" *ngIf="!loading">
+        <table>
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Department</th>
+              <th>Title</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let employee of employees()">
+              <td>
+                <strong>{{ employee.fullName }}</strong>
+                <span>#{{ employee.employeeNumber }}</span>
+              </td>
+              <td>{{ employee.department }}</td>
+              <td>{{ employee.title }}</td>
+              <td>
+                <span class="status-pill" [class.leave]="employee.status !== 'Active'">
+                  {{ employee.status }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+</main>
